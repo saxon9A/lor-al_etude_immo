@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: loreal-etude-immo
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/sante
+    envVars:
+      - key: SITE_MOT_DE_PASSE
+        sync: false

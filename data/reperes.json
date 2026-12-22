@@ -1,0 +1,174 @@
+{
+  "note": "Points placés à la main pour dessiner les trajets : position au quartier ou à la commune, pas à l'adresse exacte.",
+  "corrections": {
+    "S088": {
+      "lat": 44.4075,
+      "lon": 26.0945,
+      "raison": "Le tableur garde les coordonnées de l'ancien siège (Calea Floreasca). Position approximative du nouvel immeuble."
+    },
+    "S049": {
+      "lat": 48.341,
+      "lon": 2.602,
+      "raison": "Coordonnées absentes du tableur. Position approximative au centre de la commune d'Ury."
+    }
+  },
+  "trajets": [
+    {
+      "site": "San Agustín de Guadalix",
+      "vers": "S065",
+      "de": [
+        40.679397,
+        -3.616004
+      ],
+      "court": "San Agustín",
+      "arrivee_court": "Quer"
+    },
+    {
+      "site": "Stationsparken",
+      "vers": "S063",
+      "de": [
+        55.6635,
+        12.3975
+      ],
+      "court": "Glostrup",
+      "arrivee_court": "Copenhague"
+    },
+    {
+      "site": "Douze sites",
+      "vers": "S022",
+      "de": null,
+      "court": "Douze sites franciliens",
+      "arrivee_court": "Levallois"
+    },
+    {
+      "site": "Annopol",
+      "vers": "S085",
+      "de": [
+        52.334,
+        21.012
+      ],
+      "court": "Annopol",
+      "arrivee_court": "Varsovie centre"
+    },
+    {
+      "site": "Entrepôts de Karlsruhe",
+      "vers": "S052",
+      "de": [
+        49.032,
+        8.452
+      ],
+      "court": "Karlsruhe-Hagsfeld",
+      "arrivee_court": "Muggensturm"
+    },
+    {
+      "site": "Charles-Quint",
+      "vers": "S084",
+      "de": [
+        50.87111,
+        4.288347
+      ],
+      "court": "Bruxelles",
+      "arrivee_court": "Hoofddorp"
+    },
+    {
+      "site": "255 Hammersmith",
+      "vers": "S092",
+      "de": [
+        51.492448,
+        -0.222014
+      ],
+      "court": "Hammersmith",
+      "arrivee_court": "White City"
+    },
+    {
+      "site": "Josefa Valcárcel",
+      "vers": "S068",
+      "de": [
+        40.4497,
+        -3.6285
+      ],
+      "court": "Josefa Valcárcel",
+      "arrivee_court": "Alcalá 546"
+    },
+    {
+      "site": "Calea Floreasca",
+      "vers": "S088",
+      "de": [
+        44.478204,
+        26.102064
+      ],
+      "court": "Floreasca",
+      "arrivee_court": "U•Center 2"
+    },
+    {
+      "site": "Via Primaticcio",
+      "vers": "S079",
+      "de": [
+        45.459,
+        9.133
+      ],
+      "court": "Via Primaticcio",
+      "arrivee_court": "The Sign"
+    },
+    {
+      "site": "Gate One",
+      "vers": null,
+      "de": [
+        48.904,
+        2.306
+      ],
+      "court": "Gate One, Clichy",
+      "arrivee_court": null
+    }
+  ],
+  "villes_marche": {
+    "Londres": [
+      51.5074,
+      -0.1278
+    ],
+    "Paris": [
+      48.8566,
+      2.3522
+    ],
+    "Milan": [
+      45.4642,
+      9.19
+    ],
+    "Dublin": [
+      53.3498,
+      -6.2603
+    ],
+    "Amsterdam": [
+      52.3676,
+      4.9041
+    ],
+    "Düsseldorf": [
+      51.2277,
+      6.7735
+    ],
+    "Madrid": [
+      40.4168,
+      -3.7038
+    ],
+    "Prague": [
+      50.0755,
+      14.4378
+    ],
+    "Varsovie": [
+      52.2297,
+      21.0122
+    ],
+    "Vienne": [
+      48.2082,
+      16.3738
+    ],
+    "Budapest": [
+      47.4979,
+      19.0402
+    ],
+    "Bucarest": [
+      44.4268,
+      26.1025
+    ]
+  }
+}

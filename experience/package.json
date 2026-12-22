@@ -1,0 +1,26 @@
+{
+  "name": "loreal-europe-experience",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "geo": "node scripts/geo.mjs",
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@fontsource-variable/mona-sans": "^5.3.1",
+    "d3-force": "^3.0.1",
+    "d3-geo": "^3.1.2",
+    "d3-hierarchy": "^3.1.3",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "topojson-client": "^3.1.0",
+    "vite": "^5.4.21",
+    "world-atlas": "^2.0.2"
+  }
+}
