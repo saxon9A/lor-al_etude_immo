@@ -16,7 +16,7 @@ function Liens({ textes }) {
 
 const NATURE = { 'Publiée': 'Date publiée', 'Documentée': 'Déduite d’un bail connu', Usuelle: 'Estimée par la durée usuelle du pays' }
 
-export function Fiche({ s, D, theme, fermer }) {
+export function Fiche({ s, D, theme, fermer, voirCarte }) {
   const ref = useRef(null)
   useEffect(() => { ref.current?.scrollTo(0, 0) }, [s])
   const d = D.dossiers_baux.find((x) => x.site === s.id && x.statut === 'Occupé'), b = s.bail
@@ -34,6 +34,10 @@ export function Fiche({ s, D, theme, fermer }) {
       <p className="famille"><i style={{ background: PIGMENTS[theme][s.fam] }} />{s.type}</p>
       <h2>{s.nom || s.ville}</h2>
       <p className="adresse">{s.adresse || `${s.ville}, ${s.pays}`}</p>
+      <div className="actions">
+        {voirCarte && s.lat != null && <button className="retour" onClick={voirCarte}><Icone nom="lieu" t={17} />Voir sur la carte</button>}
+        {s.lat != null && !s.approx && <a className="retour" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${s.lat},${s.lon}`}><Icone nom="oeil" t={17} />Voir la rue</a>}
+      </div>
       {b?.echeance_texte && b.annee_echeance && <div className="echeance"><span>Fin de bail</span><strong>{b.echeance_texte.replace(/ \((estimée|publiée)\)/, '').replace(/ [–-] estimation/, '').replace(/ \(estimation\)/, '')}</strong><small>{NATURE[s.echeance_nature]}</small></div>}
       {faits.length > 0 && <dl className="faits">{faits.map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x}</dd></div>)}</dl>}
       {lien && <div className="encart"><b>Lien avec BNP Paribas</b><p>{lien.role}. {lien.faits}.</p></div>}
@@ -44,7 +48,7 @@ export function Fiche({ s, D, theme, fermer }) {
       {(s.signaux || m) && <details><summary>Le contexte</summary>{s.signaux && <p>{s.signaux}</p>}{m && <p>Loyer prime à {m.ville} : {nb(m.loyer)} €/m²/an ({m.date}). Ce n'est pas le loyer payé par L'Oréal.</p>}</details>}
       <details><summary>Vérification : {(s.verification || 'non renseignée').toLowerCase()}</summary>
         {s.note_verification && <p>{s.note_verification}</p>}{s.correction && <p>{s.correction}</p>}
-        {s.approx && !s.correction && <p>Position approximative sur la carte.</p>}{s.date_source && <p>Source la plus récente : {s.date_source}.</p>}</details>
+        {s.approx && !s.correction && <p>Position approximative sur la carte.</p>}{!s.approx && s.lat != null && <p>L'immeuble allumé est le bâtiment le plus proche de l'adresse, selon OpenStreetMap. Le cercle marque 500 m autour.</p>}{s.date_source && <p>Source la plus récente : {s.date_source}.</p>}</details>
       <details><summary>Sources</summary><Liens textes={[s.source, b?.source, d?.source, lien?.source]} />{s.source && !liensDe(s.source).length && <p>{s.source}</p>}</details>
     </aside>
   )
@@ -92,11 +96,11 @@ export function Sources({ D, fermer }) {
     <h3>Surfaces</h3>
     <p>Une fourchette est représentée par sa borne basse. Les surfaces partielles ne sont pas dessinées.</p>
     <h3>Positions</h3>
-    <p>Sur la carte, les gouttes proches s'écartent pour rester lisibles. En zoomant, elles rejoignent leur adresse. Les points de départ des trajets sont placés au quartier.</p>
+    <p>De loin, les sites proches se regroupent dans une bulle, placée au milieu d'eux. En zoomant, chaque site rejoint son adresse. L'immeuble allumé est le bâtiment le plus proche de cette adresse : il peut différer de l'immeuble réellement occupé. Quand OpenStreetMap ne connaît pas la hauteur d'un bâtiment, il apparaît presque plat. Certains points de départ des trajets sont placés au quartier.</p>
     <h3>Loyers de marché</h3>
     <Liens textes={D.marche.map((m) => m.source)} />
     <h3>Ce qu'il reste à compléter</h3>
     <ul className="puces">{D.a_completer.map((x) => <li key={x.point}>{x.point}</li>)}</ul>
-    <p className="note">Fonds de carte : Natural Earth et contours des communes (France GeoJSON). Données importées le {new Date(D.source.importe_le).toLocaleDateString('fr-FR')}.</p>
+    <p className="note">Fonds de carte : OpenStreetMap (OpenFreeMap, OpenMapTiles), photos aériennes IGN (France), PNOA scne.es (Espagne), Beeldmateriaal.nl (Pays-Bas), swisstopo (Suisse), basemap.at (Autriche), GUGiK (Pologne), Geobasis NRW (Rhénanie-du-Nord-Westphalie), image satellite Sentinel-2 cloudless par EOX (Copernicus 2016 et 2017) ailleurs, contours Natural Earth. Données importées le {new Date(D.source.importe_le).toLocaleDateString('fr-FR')}.</p>
   </Fenetre>
 }

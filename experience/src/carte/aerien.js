@@ -1,0 +1,12 @@
+// Photos aériennes publiques, sans clé. Le détail à la rue dépend du pays ; ailleurs, une image satellite européenne.
+const wmts = (u) => [u]
+export const AERIEN = {
+  france: { pays: 'France', nom: 'IGN', att: 'Photos aériennes IGN', max: 19, tuiles: wmts('https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}') },
+  espagne: { pays: 'Espagne', nom: 'PNOA', att: 'PNOA CC BY 4.0 <a href="https://www.scne.es">scne.es</a>', max: 19, tuiles: wmts('https://www.ign.es/wmts/pnoa-ma?service=WMTS&request=GetTile&version=1.0.0&layer=OI.OrthoimageCoverage&style=default&format=image/jpeg&tilematrixset=GoogleMapsCompatible&tilematrix={z}&tilerow={y}&tilecol={x}') },
+  paysbas: { pays: 'Pays-Bas', nom: 'PDOK', att: 'Beeldmateriaal.nl CC BY 4.0', max: 19, tuiles: wmts('https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/{z}/{x}/{y}.jpeg') },
+  suisse: { pays: 'Suisse', nom: 'swisstopo', att: '© <a href="https://www.swisstopo.admin.ch">swisstopo</a>', max: 19, tuiles: wmts('https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg') },
+  autriche: { pays: 'Autriche', nom: 'basemap.at', att: 'Datenquelle : <a href="https://basemap.at">basemap.at</a>', max: 19, tuiles: wmts('https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg') },
+  pologne: { pays: 'Pologne', nom: 'GUGiK', att: 'Ortofotomapa <a href="https://www.geoportal.gov.pl">geoportal.gov.pl</a>', max: 19, tuiles: wmts('https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMS/StandardResolution?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=Raster&STYLES=&CRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=256&HEIGHT=256&FORMAT=image/jpeg') },
+  rhenanie: { pays: 'Allemagne', zone: [5.86, 50.32, 9.46, 52.53], nom: 'Geobasis NRW', att: 'Geobasis NRW dl-de/zero-2-0', max: 19, tuiles: wmts('https://www.wms.nrw.de/geobasis/wms_nw_dop?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=nw_dop_rgb&STYLES=&CRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=256&HEIGHT=256&FORMAT=image/jpeg') },
+}
+export const EUROPE_SAT = { att: '<a href="https://s2maps.eu">Sentinel-2 cloudless</a> by EOX (Copernicus Sentinel 2016 et 2017)', max: 14, tuiles: ['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg'] }

@@ -1,5 +1,3 @@
-import { versXZ } from './projection.js'
-
 export const FAMILLES = ['Sièges et bureaux', 'Usines', 'Recherche & Innovation', 'Logistique', 'Boutiques, instituts et formation', 'Autres']
 export const COURT = { 'Sièges et bureaux': 'Sièges et bureaux', Usines: 'Usines', 'Recherche & Innovation': 'Recherche', Logistique: 'Logistique', 'Boutiques, instituts et formation': 'Boutiques et formation', Autres: 'Autres' }
 export const PIGMENTS = {
@@ -15,12 +13,11 @@ export function preparer(brut, reperes) {
   const sites = brut.sites.map((s, i) => {
     const c = reperes.corrections[s.id]
     const lat = c ? c.lat : s.lat, lon = c ? c.lon : s.lon
-    const xz = lat == null ? null : versXZ(lat, lon)
     return {
-      ...s, i, lat, lon, xz, ville: propre(s.ville), fam: FAMILLES.indexOf(s.famille),
+      ...s, i, lat, lon, ville: propre(s.ville), fam: FAMILLES.indexOf(s.famille),
       idf: s.pays === 'France' && IDF.test(s.adresse || ''),
       sorti: /Cédé|Quitté/.test(s.statut || ''), projet: s.statut === 'Projet',
-      approx: !!c || /approximatif|Commune/i.test(s.precision_geocodage || ''),
+      approx: c ? !!c.approx : /approximatif|Commune/i.test(s.precision_geocodage || ''),
       correction: c?.raison,
     }
   })
@@ -32,15 +29,15 @@ export function preparer(brut, reperes) {
   const trajets = brut.historique.map((h) => {
     const t = reperes.trajets.find((x) => h.site.startsWith(x.site)) || {}
     const vers = t.vers ? parId[t.vers] : null
-    const de = t.de ? versXZ(...t.de) : null
-    const km = de && vers?.xz ? distance(t.de, [vers.lat, vers.lon]) : null
-    return { ...h, court: t.court || h.site, arriveeCourt: t.arrivee_court, vers, de, km }
+    const de = t.de ? [t.de[1], t.de[0]] : null
+    const km = de && vers?.lat ? distance(t.de, [vers.lat, vers.lon]) : null
+    return { ...h, court: t.court || h.site, arriveeCourt: t.arrivee_court, vers, de, km, approx: !!t.approx }
   }).sort((a, b) => (a.depart || 9999) - (b.depart || 9999))
-  const marche = brut.marche.map((m) => ({ ...m, xz: versXZ(...reperes.villes_marche[m.ville]) })).sort((a, b) => b.loyer - a.loyer)
+  const marche = brut.marche.map((m) => ({ ...m, ll: [...reperes.villes_marche[m.ville]].reverse() })).sort((a, b) => b.loyer - a.loyer)
   const liens = brut.liens_bnp.map((l) => ({ ...l, s: parId[l.site] })).sort((a, b) => b.surface_m2 - a.surface_m2)
   const pays = {}
   for (const s of sites) (pays[s.pays] ||= []).push(s)
-  return { ...brut, sites, parId, trajets, marche, liens, pays, communes: null }
+  return { ...brut, sites, parId, trajets, marche, liens, pays }
 }
 
 function distance([a, b], [c, d]) {

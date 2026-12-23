@@ -86,4 +86,4 @@ def page(chemin: str):
     index = FRONT / "index.html"
     if not index.exists():
         raise HTTPException(404, "Site non construit : cd experience && npm install && npm run build")
-    return FileResponse(index)
+    return FileResponse(index, headers={"Cache-Control": "no-cache"})  # la page est toujours revérifiée après une mise à jour

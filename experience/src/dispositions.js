@@ -1,35 +1,6 @@
-// Où se place chaque goutte à chaque étape. Une disposition = { gouttes, etages, etiquettes, camera, carte, ... }
-import { forceSimulation, forceX, forceY, forceCollide } from 'd3-force'
+// Où se place chaque goutte dans la scène 3D (activités, surfaces, baux, liens). La carte est dans carte/Carte.js.
 import { packSiblings, packEnclose } from 'd3-hierarchy'
-import { COURT, FAMILLES, nb, occupeSurface } from './donnees.js'
-
-export const H = 0.32 // hauteur des pays
-const cache = new Map()
-
-// Sur la carte, les gouttes s'écartent pour rester lisibles ; plus on zoome, plus elles rejoignent leur adresse.
-export function surCarte(sites, r) {
-  const cle = r.toPrecision(3)
-  if (cache.has(cle)) return cache.get(cle)
-  const n = sites.filter((s) => s.xz).map((s) => ({ i: s.i, x: s.xz[0] + (s.i % 7) * r * 1e-3, y: s.xz[1] + (s.i % 5) * r * 1e-3, ax: s.xz[0], ay: s.xz[1] }))
-  const sim = forceSimulation(n).alphaDecay(0.03).velocityDecay(0.45)
-    .force('x', forceX((d) => d.ax).strength(0.16)).force('y', forceY((d) => d.ay).strength(0.16))
-    .force('c', forceCollide(r * 1.1).iterations(4)).stop()
-  for (let k = 0; k < 170; k++) sim.tick()
-  const out = new Map(n.map((d) => [d.i, [d.x, d.y]]))
-  cache.set(cle, out)
-  return out
-}
-
-export function carte(D, { rayon, pale }) {
-  const pos = surCarte(D.sites, rayon)
-  return D.sites.map((s) => {
-    const p = pos.get(s.i)
-    if (!p) return { r: 0, x: 0, y: 0, z: 0, f: 1 }
-    const off = pale?.(s)
-    const r = rayon * (off ? 0.55 : 1)
-    return { x: p[0], y: H + r, z: p[1], r, f: off ? 0.78 : 0 }
-  })
-}
+import { COURT, nb, occupeSurface } from './donnees.js'
 
 const BANDES = {
   activite: (s) => COURT[s.famille],
@@ -108,11 +79,3 @@ export function baux(D, annee, tout) {
   for (let a = AN0; a <= AN1; a++) etiquettes.push({ x: X(a), y: 0, z: 1.15, t: String(a), n: a === 2026 ? 'aujourd’hui' : null, agir: { annee: a }, fort: a === annee, pile: true, fixe: true, p: a === annee ? 200 : a === 2026 ? 150 : 50 + (a % 2) })
   return { gouttes, etiquettes, curseur: X(annee), liste: vus.filter((s) => s.bail.annee_echeance === annee), vus, camera: { c: [0.4, 2.3, 0], d: 36.5, dir: [0.05, 0.24, 1] } }
 }
-
-export function cadrer(pts, mini, marge = 1.9) {
-  const xs = pts.map((p) => p[0]), zs = pts.map((p) => p[1])
-  const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs)
-  return { c: [(x0 + x1) / 2, H, (z0 + z1) / 2], d: Math.max((x1 - x0) * marge, (z1 - z0) * marge * 1.5, mini), dir: [0, 1, 0.72] }
-}
-export const VUE_EUROPE = { c: [0.6, H, -0.4], d: 45, dir: [0, 1, 0.95] }
-export { FAMILLES }

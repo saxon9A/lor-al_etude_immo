@@ -3,6 +3,6 @@ import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   plugins: [react()],
-  build: { chunkSizeWarningLimit: 1200 },
+  build: { chunkSizeWarningLimit: 1200, rollupOptions: { output: { manualChunks: { carte: ["maplibre-gl"], scene: ["three"] } } } },
   server: { proxy: { '/api': 'http://localhost:8000' } },
 })

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Scene } from './Scene.js'
+import { Carte } from './carte/Carte.js'
+import Outils from './carte/Outils.jsx'
 import { COURT, FAMILLES, PIGMENTS, nb, occupeSurface, preparer } from './donnees.js'
 import { AN0, AN1 } from './dispositions.js'
 import { Fiche, Recherche, Sources, Segment, Ligne } from './panneaux.jsx'
@@ -7,6 +9,7 @@ import Icone from './icones.jsx'
 
 const ETAPES = [['empreinte', 'Empreinte'], ['activites', 'Activités'], ['surfaces', 'Surfaces'], ['baux', 'Baux'], ['mouvements', 'Mouvements'], ['marche', 'Marché'], ['bnp', 'BNP Paribas']]
 const DEFAUT = { zone: 'europe', pays: null, par: 'activite', groupe: null, type: 'bureaux', annee: 2026, tout: false, trajet: null, ville: null, volet: 'liens', sujet: 0, famille: null }
+const surCarte = (v) => ['empreinte', 'mouvements', 'marche'].includes(v.etape) || (v.etape === 'bnp' && v.volet === 'sujets')
 const lire = (c) => { try { return localStorage.getItem(c) } catch { return null } }
 const ecrire = (c, v) => { try { localStorage.setItem(c, v) } catch { /* sans stockage */ } }
 
@@ -14,15 +17,15 @@ export default function App() {
   const [D, setD] = useState(null)
   const [erreur, setErreur] = useState(null)
   useEffect(() => {
-    Promise.all(['/api/donnees', '/api/reperes', '/geo.json'].map((u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.json() })))
-      .then(([d, r, g]) => setD({ D: preparer(d, r), geo: g })).catch((e) => setErreur(String(e.message)))
+    Promise.all(['/api/donnees', '/api/reperes'].map((u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.json() })))
+      .then(([d, r]) => setD(preparer(d, r))).catch((e) => setErreur(String(e.message)))
   }, [])
   if (erreur) return <p className="attente">Les données n'ont pas pu être chargées ({erreur}). Vérifiez que le serveur est lancé, puis rechargez la page.</p>
   if (!D) return <p className="attente">Mise en place de la maquette…</p>
-  return <Experience {...D} />
+  return <Experience D={D} />
 }
 
-function Experience({ D, geo }) {
+function Experience({ D }) {
   const depart = ETAPES.some(([k]) => k === location.hash.slice(1)) ? location.hash.slice(1) : 'empreinte'
   const [v, setV] = useState({ ...DEFAUT, etape: depart })
   const [site, setSite] = useState(null)
@@ -30,8 +33,12 @@ function Experience({ D, geo }) {
   const [ouvert, setOuvert] = useState(null)
   const [theme, setTheme] = useState(lire('loreal-theme') || 'nuit')
   const [resultat, setResultat] = useState({})
-  const [sans3D, setSans3D] = useState(false)
-  const toile = useRef(null), couche = useRef(null), scene = useRef(null), vRef = useRef(v)
+  const [avis, setAvis] = useState(null)
+  const [mode, setMode] = useState(surCarte(v) ? 'carte' : 'scene')
+  const [camera, setCamera] = useState({ cap: 0, photo: null, loin: true })
+  const [reglages, setReglages] = useState({ relief: true, aerien: false, transports: true })
+  const plan = useRef(null), couchePlan = useRef(null), carte = useRef(null)
+  const toile = useRef(null), couche = useRef(null), scene = useRef(null), vRef = useRef(v), modeRef = useRef(mode)
   vRef.current = v
   const maj = useCallback((p) => setV((a) => ({ ...a, ...p })), [])
 
@@ -46,16 +53,35 @@ function Experience({ D, geo }) {
   }, [maj])
 
   useEffect(() => {
-    try {
-      const s = new Scene(toile.current, couche.current, D, geo, { agir, survol: setSurvol })
-      scene.current = s
-      if (import.meta.env.DEV || location.search.includes('test')) window.__scene = s
-      return () => s.detruire()
-    } catch (e) { console.error(e); setSans3D(true) }
-  }, [D, geo, agir])
-  useEffect(() => { document.documentElement.dataset.theme = theme; ecrire('loreal-theme', theme); scene.current?.changerTheme(theme) }, [theme])
-  useEffect(() => { if (scene.current) setResultat(scene.current.montrer(v)); history.replaceState(null, '', '#' + v.etape) }, [v])
-  useEffect(() => { scene.current?.choisir(site) }, [site])
+    const essai = (f) => { try { return f() } catch (e) { console.error(e); setAvis("Votre navigateur n'affiche pas la 3D. La recherche et les fiches restent disponibles.") } }
+    const m = essai(() => new Carte(plan.current, couchePlan.current, D, { agir, survol: setSurvol, camera: setCamera, fond: (ok) => setAvis(ok ? null : 'Le fond de carte détaillé ne répond pas. Les pays et les sites restent affichés.') }, { theme }))
+    const s = essai(() => new Scene(toile.current, couche.current, D, { agir, survol: setSurvol }))
+    s?.changerTheme(theme)
+    carte.current = m; scene.current = s
+    if (location.search.includes('test')) Object.assign(window, { __scene: s, __carte: m })
+    return () => { m?.detruire(); s?.detruire() }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [D, agir])
+  useEffect(() => { document.documentElement.dataset.theme = theme; ecrire('loreal-theme', theme); scene.current?.changerTheme(theme); carte.current?.changerTheme(theme) }, [theme])
+  useEffect(() => {
+    history.replaceState(null, '', '#' + v.etape)
+    setSurvol(null)
+    const m = carte.current, s = scene.current
+    if (surCarte(v)) {
+      const venait = modeRef.current === 'scene' && s?.active
+      m?.montrer(v)
+      modeRef.current = 'carte'; setResultat({})
+      if (venait) { s.versEcran(m.ecran()); const t = setTimeout(() => modeRef.current === 'carte' && setMode('carte'), 700); return () => clearTimeout(t) }
+      setMode('carte')
+    } else {
+      const px = modeRef.current === 'carte' && m?.active ? m.ecran() : null
+      m?.quitter()
+      modeRef.current = 'scene'; setMode('scene')
+      if (s) setResultat(s.montrer(v, px))
+    }
+  }, [v])
+  useEffect(() => { if (surCarte(vRef.current)) { scene.current?.choisir(null); carte.current?.choisir(site, true) } else { carte.current?.choisir(null); scene.current?.choisir(site) } }, [site, v.etape, v.volet])
+  const regler = (p) => { setReglages((a) => ({ ...a, ...p })); carte.current?.regler(p) }
 
   const aller = useCallback((d) => {
     const i = ETAPES.findIndex(([k]) => k === vRef.current.etape) + d
@@ -80,11 +106,14 @@ function Experience({ D, geo }) {
     : v.etape === 'surfaces' && v.type !== 'bureaux' ? [1, 3]
       : v.etape === 'baux' ? [...new Set((resultat.vus || []).map((x) => x.fam))].sort() : []
   return (
-    <div className="app">
-      <div ref={toile} className="toile" aria-hidden="true" />
+    <div className={'app' + (s ? ' fichee' : '')}>
+      <div className={'plan' + (mode === 'carte' ? '' : ' cache')} aria-hidden="true"><div ref={plan} className="fond" /></div>
+      <div ref={toile} className={'toile' + (mode === 'scene' ? '' : ' cache')} aria-hidden="true" />
       <div className="fondu" aria-hidden="true" />
+      <div ref={couchePlan} className="couche" aria-hidden="true" />
       <div ref={couche} className="couche" aria-hidden="true" />
-      {sans3D && <p className="attente">Votre navigateur n'affiche pas la 3D. La recherche et les fiches restent disponibles.</p>}
+      {avis && <p className="avis" role="status">{avis}</p>}
+      {mode === 'carte' && <Outils camera={camera} reglages={reglages} regler={regler} zoomer={(d) => carte.current?.zoomer(d)} nord={() => carte.current?.nord()} recadrer={() => { setSite(null); carte.current?.recadrer() }} decale={!!site} />}
 
       <header>
         <button className="marque" onClick={() => etape('empreinte')}>L'Oréal en Europe<span>étude immobilière</span></button>
@@ -119,22 +148,29 @@ function Experience({ D, geo }) {
         <button className="fleche plein" onClick={() => aller(1)} disabled={i === ETAPES.length - 1} aria-label="Étape suivante"><Icone nom="suivant" /></button>
       </footer>
 
-      {s && <Fiche s={s} D={D} theme={theme} fermer={() => setSite(null)} />}
+      {s && <Fiche s={s} D={D} theme={theme} fermer={() => setSite(null)} voirCarte={surCarte(v) ? null : () => setV({ ...DEFAUT, etape: 'empreinte' })} />}
       {ouvert === 'recherche' && <Recherche D={D} theme={theme} fermer={() => setOuvert(null)} choisir={(q) => {
         setOuvert(null)
-        if (q.pays) { setSite(null); setV({ ...DEFAUT, etape: 'empreinte', zone: null, pays: q.pays }) } else { setV({ ...DEFAUT, etape: 'empreinte', zone: q.idf ? 'idf' : null, pays: q.idf ? null : q.s.pays }); setSite(q.s.id) }
+        if (q.pays) { setSite(null); setV({ ...DEFAUT, etape: 'empreinte', zone: null, pays: q.pays }) } else { setV({ ...DEFAUT, etape: 'empreinte' }); setSite(q.s.id) }
       }} />}
       {ouvert === 'sources' && <Sources D={D} fermer={() => setOuvert(null)} />}
-      {survol && !s && <Bulle q={survol} D={D} />}
+      {survol && (survol.groupe || !s || survol.site?.id !== s.id) && <Bulle q={survol} D={D} />}
     </div>
   )
 }
 
+function Groupe({ b }) {
+  const v = {}; b.ss.forEach((s) => { const n = s.ville.replace(/ \(.*/, ''); v[n] = (v[n] || 0) + 1 })
+  const n = Object.entries(v).sort((a, c) => c[1] - a[1]).map((q) => q[0])
+  return <><b>{b.n} sites</b><span>{n.slice(0, 3).join(', ')}{n.length > 3 ? ` et ${n.length - 3} autre${n.length > 4 ? 's' : ''} ville${n.length > 4 ? 's' : ''}` : ''}</span>
+    <span className="detail">{b.f.map((k, i) => k > 0 && <i key={i}><em style={{ background: b.teintes[i] }} />{COURT[FAMILLES[i]]}<strong>{k}</strong></i>)}</span></>
+}
 function Bulle({ q, D }) {
   const g = Math.min(q.x + 16, innerWidth - 270)
   return (
     <div className="bulle" style={{ left: g, top: Math.min(q.y + 16, innerHeight - 90) }}>
-      {q.site ? <><b>{q.site.nom ? `${q.site.nom}, ${q.site.ville}` : q.site.ville}</b><span>{q.site.type}{q.etage && q.site.surface_m2 ? `, ${nb(q.site.surface_m2)} m²` : ''}</span></>
+      {q.groupe ? <Groupe b={q.groupe} />
+        : q.site ? <><b>{q.site.nom ? `${q.site.nom}, ${q.site.ville}` : q.site.ville}</b><span>{q.site.type}{q.etage && q.site.surface_m2 ? `, ${nb(q.site.surface_m2)} m²` : ''}</span></>
         : q.ville ? <><b>{q.ville}</b><span>{D.marche.find((m) => m.ville === q.ville).publie}</span></>
           : <><b>{q.pays}</b><span>{D.pays[q.pays].length} site{D.pays[q.pays].length > 1 ? 's' : ''}, cliquer pour s'approcher</span></>}
     </div>
@@ -157,7 +193,7 @@ function Recit({ D, v, maj, setSite, resultat }) {
     if (v.pays) return <Pays D={D} pays={v.pays} retour={() => maj({ pays: null, zone: 'europe' })} setSite={setSite} />
     return <>
       <h1>{c.total} sites, dont {c.idf} autour de Paris</h1>
-      <p>Chaque goutte est un site, dans {c.pays} pays. La France en compte {c.fr}. Zoomez : les gouttes se séparent et rejoignent leur adresse.</p>
+      <p>{matchMedia('(hover: none)').matches ? 'Touchez' : 'Survolez'} une bulle pour voir ses sites un par un, cliquez sur son anneau pour vous approcher. {c.pays} pays, dont la France avec {c.fr} sites.</p>
       <Segment nom="Cadrage" val={v.zone} choix={[['europe', 'Europe'], ['france', 'France'], ['idf', 'Paris']]} sur={(zone) => maj({ zone })} />
     </>
   }
@@ -174,7 +210,7 @@ function Recit({ D, v, maj, setSite, resultat }) {
     <Segment nom="Type d'immeuble" val={v.type} choix={[['bureaux', 'Bureaux'], ['industrie', 'Logistique et usine']]} sur={(type) => maj({ type })} />
   </>
   if (v.etape === 'baux') return <Baux D={D} v={v} maj={maj} setSite={setSite} c={c} liste={resultat.liste || []} />
-  if (v.etape === 'mouvements') return <Mouvements D={D} carreau={resultat.carreau} v={v} maj={maj} setSite={setSite} />
+  if (v.etape === 'mouvements') return <Mouvements D={D} v={v} maj={maj} setSite={setSite} />
   if (v.etape === 'marche') {
     const m = D.marche.find((q) => q.ville === v.ville), a = D.marche[0], z = D.marche[D.marche.length - 1]
     const ici = m && D.sites.filter((s) => s.pays === m.pays && s.fam === 0 && !s.sorti)
@@ -244,7 +280,7 @@ function Baux({ D, v, maj, setSite, c, liste }) {
   </>
 }
 
-function Mouvements({ D, carreau, v, maj, setSite }) {
+function Mouvements({ D, v, maj, setSite }) {
   const t = v.trajet != null ? D.trajets[v.trajet] : null, n = D.trajets.length
   if (!t) return <>
     <h1>{n} départs documentés depuis 2014</h1>
@@ -260,7 +296,7 @@ function Mouvements({ D, carreau, v, maj, setSite }) {
       {t.km != null && <div><dt>Distance à vol d'oiseau</dt><dd>environ {Math.max(1, Math.round(t.km))} km</dd></div>}
     </dl>
     <p>{t.type}.</p>
-    {carreau && <p className="note">Un carreau au sol mesure {carreau} km.</p>}
+    {t.approx && <p className="note">Le point de départ est placé au quartier, pas à l'adresse.</p>}
     <div className="pas">
       <button className="fleche" aria-label="Trajet précédent" disabled={v.trajet === 0} onClick={() => { setSite(null); maj({ trajet: v.trajet - 1 }) }}><Icone nom="precedent" /></button>
       <span>{v.trajet + 1} sur {n}</span>

@@ -1,15 +1,16 @@
 {
-  "note": "Points placés à la main pour dessiner les trajets : position au quartier ou à la commune, pas à l'adresse exacte.",
+  "note": "Points de départ des trajets et corrections de coordonnées. Adresses géocodées avec OpenStreetMap (Nominatim) le 22/12/2026. « approx » : position au quartier ou à la commune.",
   "corrections": {
     "S088": {
-      "lat": 44.4075,
-      "lon": 26.0945,
-      "raison": "Le tableur garde les coordonnées de l'ancien siège (Calea Floreasca). Position approximative du nouvel immeuble."
+      "lat": 44.41301,
+      "lon": 26.10201,
+      "raison": "Le tableur garde les coordonnées de l'ancien siège (Calea Floreasca). Position de l'immeuble U•Center 2 selon OpenStreetMap."
     },
     "S049": {
-      "lat": 48.341,
-      "lon": 2.602,
-      "raison": "Coordonnées absentes du tableur. Position approximative au centre de la commune d'Ury."
+      "lat": 48.34255,
+      "lon": 2.60487,
+      "approx": true,
+      "raison": "Coordonnées absentes du tableur. Position au centre de la commune d'Ury."
     }
   },
   "trajets": [
@@ -21,14 +22,15 @@
         -3.616004
       ],
       "court": "San Agustín",
-      "arrivee_court": "Quer"
+      "arrivee_court": "Quer",
+      "approx": true
     },
     {
       "site": "Stationsparken",
       "vers": "S063",
       "de": [
-        55.6635,
-        12.3975
+        55.66121,
+        12.39155
       ],
       "court": "Glostrup",
       "arrivee_court": "Copenhague"
@@ -44,21 +46,23 @@
       "site": "Annopol",
       "vers": "S085",
       "de": [
-        52.334,
-        21.012
+        52.3042,
+        21.01555
       ],
       "court": "Annopol",
-      "arrivee_court": "Varsovie centre"
+      "arrivee_court": "Varsovie centre",
+      "approx": true
     },
     {
       "site": "Entrepôts de Karlsruhe",
       "vers": "S052",
       "de": [
-        49.032,
-        8.452
+        49.03359,
+        8.45797
       ],
       "court": "Karlsruhe-Hagsfeld",
-      "arrivee_court": "Muggensturm"
+      "arrivee_court": "Muggensturm",
+      "approx": true
     },
     {
       "site": "Charles-Quint",
@@ -84,8 +88,8 @@
       "site": "Josefa Valcárcel",
       "vers": "S068",
       "de": [
-        40.4497,
-        -3.6285
+        40.44816,
+        -3.63796
       ],
       "court": "Josefa Valcárcel",
       "arrivee_court": "Alcalá 546"
@@ -104,18 +108,19 @@
       "site": "Via Primaticcio",
       "vers": "S079",
       "de": [
-        45.459,
-        9.133
+        45.4578,
+        9.13034
       ],
       "court": "Via Primaticcio",
-      "arrivee_court": "The Sign"
+      "arrivee_court": "The Sign",
+      "approx": true
     },
     {
       "site": "Gate One",
       "vers": null,
       "de": [
-        48.904,
-        2.306
+        48.89751,
+        2.31037
       ],
       "court": "Gate One, Clichy",
       "arrivee_court": null
